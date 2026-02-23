@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Payment {
+  id                    String        @id @default(uuid())
+  amount                Int           // cents
+  currency              String        @default("usd")
+  status                PaymentStatus
+  stripePaymentIntentId String?       @unique
+  customerId            String
+  description           String?
+  metadata              Json?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  refunds Refund[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Refund {
+  id        String       @id @default(uuid())
+  paymentId String
+  amount    Int
+  reason    String?
+  status    RefundStatus
+  createdAt DateTime     @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+}
+
+enum PaymentStatus {
+  pending
+  processing
+  succeeded
+  failed
+  canceled
+}
+
+enum RefundStatus {
+  pending
+  succeeded
+  failed
+}
